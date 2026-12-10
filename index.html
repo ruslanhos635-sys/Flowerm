@@ -1,0 +1,154 @@
+html_code = """<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloom</title>
+<style>
+  body {
+    margin: 0;
+    background: #050505;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: monospace;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const words = ["love ", "bloom ", "pink ", "rose ", "♡ ", "✨ "];
+let particles = [];
+let t = 0;
+
+function createFlower() {
+  particles = [];
+  const step = Math.max(8, Math.min(W, H) / 65);
+  const cx = W / 2;
+  const cy = H / 2;
+  const scale = Math.min(W, H) * 0.35;
+
+  for (let y = -scale; y <= scale; y += step) {
+    for (let x = -scale; x <= scale; x += step) {
+      let nx = x / scale;
+      let ny = y / scale;
+      let isPetal = false;
+      let isLeaf = false;
+
+      // Форма бутона
+      if (ny < 0.25 && ny > -0.65) {
+        let widthAtY = 0.58 * Math.sin(((ny + 0.65) / 0.9) * Math.PI);
+        if (Math.abs(nx) < widthAtY) {
+          isPetal = true;
+        }
+      }
+
+      // Форма листьев снизу
+      if (ny >= 0.15 && ny < 0.65) {
+        let leafSpan = (ny - 0.1) * 1.4;
+        if (Math.abs(Math.abs(nx) - leafSpan * 0.6) < 0.14 || Math.abs(nx) < 0.11) {
+          isLeaf = true;
+        }
+      }
+
+      if (isPetal || isLeaf) {
+        let char = words[Math.floor(Math.random() * words.length)].trim();
+        particles.push({
+          tx: cx + x,
+          ty: cy + y,
+          x: cx + (Math.random() - 0.5) * W * 1.5,
+          y: cy + (Math.random() - 0.5) * H * 1.5,
+          vx: (Math.random() - 0.5) * 2,
+          vy: (Math.random() - 0.5) * 2,
+          color: isPetal ? `hsl(${330 + Math.random() * 20}, 85%, ${55 + Math.random() * 20}%)` : `hsl(${115 + Math.random() * 25}, 75%, ${40 + Math.random() * 20}%)`,
+          char: char,
+          size: step * 0.85,
+          floating: false,
+          delay: Math.random() * 60
+        });
+      }
+    }
+  }
+
+  // Парящие лепестки вокруг
+  for (let i = 0; i < 18; i++) {
+    let px = cx + (Math.random() - 0.5) * W * 0.8;
+    let py = cy + (Math.random() - 0.5) * H * 0.8;
+    for (let dy = -12; dy <= 12; dy += 8) {
+      for (let dx = -12; dx <= 12; dx += 8) {
+        if (dx*dx + dy*dy <= 144) {
+          particles.push({
+            tx: px + dx,
+            ty: py + dy,
+            x: px + dx,
+            y: py + dy,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: (Math.random() - 0.5) * 0.6 - 0.2,
+            color: `hsl(${335 + Math.random() * 15}, 90%, 65%)`,
+            char: "rose",
+            size: 8,
+            floating: true,
+            phase: i
+          });
+        }
+      }
+    }
+  }
+}
+
+createFlower();
+
+function draw() {
+  ctx.fillStyle = "rgba(5, 5, 5, 0.25)";
+  ctx.fillRect(0, 0, W, H);
+  t++;
+
+  for (let p of particles) {
+    if (!p.floating) {
+      if (t > p.delay) {
+        p.x += (p.tx - p.x) * 0.08;
+        p.y += (p.ty - p.y) * 0.08;
+      }
+    } else {
+      p.x += p.vx + Math.sin(t * 0.02 + p.phase) * 0.3;
+      p.y += p.vy;
+      if (p.y < -20) p.y = H + 20;
+      if (p.x < -20) p.x = W + 20;
+      if (p.x > W + 20) p.x = -20;
+    }
+
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 8;
+    ctx.font = `bold ${p.size}px monospace`;
+    ctx.fillText(p.char, p.x, p.y);
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
+"""
+
+with open("/storage/emulated/0/Download/index.html", "w", encoding="utf-8") as f:
+    f.write(html_code)
+
+print("Готово! Файл index.html сохранен в папку Download.")
